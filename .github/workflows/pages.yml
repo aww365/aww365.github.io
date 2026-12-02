@@ -1,36 +1,90 @@
 name: AWW — consultation uniquement
+run-name: AWW ${{ github.event_name == 'workflow_dispatch' && inputs.request_id || github.sha }}
 
 on:
   push:
     branches: [main]
     paths:
       - 'consultation.zip'
-      - 'validate_public.py'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
+    inputs:
+      asset_id:
+        description: Identifiant numérique de l’asset GitHub
+        required: true
+        type: string
+      sha256:
+        description: SHA-256 du ZIP SANS le préfixe sha256
+        required: true
+        type: string
+      request_id:
+        description: Identifiant unique de cette demande (32 caractères hexadécimaux)
+        required: true
+        type: string
+      mode:
+        description: Qualification ou déploiement
+        type: choice
+        options: [qualifier, deployer]
+        default: qualifier
 
 permissions:
   contents: read
 
 concurrency:
-  group: consultation-pages
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'qualifier' && format('consultation-qualification-{0}', github.run_id) || 'consultation-pages' }}
   cancel-in-progress: false
+
+env:
+  AWW_RELEASE_TAG: aww-consultation-assets
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      manifest_sha256: ${{ steps.validate.outputs.manifest_sha256 }}
+      asset_name: ${{ steps.asset.outputs.asset_name }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Vérifier et extraire uniquement la consultation
-        run: python validate_public.py consultation.zip --extract _site
+      - id: asset
+        name: Télécharger et contrôler l’asset exact
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.asset_id }}
+          EXPECTED_SHA256: ${{ inputs.sha256 }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        shell: bash
+        run: |
+          [[ "$ASSET_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$REQUEST_ID" =~ ^[a-f0-9]{32}$ ]]
+          asset_name=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$AWW_RELEASE_TAG" |
+            jq -er --arg asset "$ASSET_ID" --arg digest "sha256:$EXPECTED_SHA256" '
+              .assets[] | select((.id | tostring) == $asset and .state == "uploaded"
+                and .digest == $digest and .size > 0 and .size <= 50000000)
+              | .name | select(test("^consultation-[a-f0-9]{64}\\.zip$"))')
+          gh api -H 'Accept: application/octet-stream' \
+            "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > consultation-release.zip
+          printf '%s  %s\n' "$EXPECTED_SHA256" consultation-release.zip | sha256sum --check --strict
+          printf 'asset_name=%s\n' "$asset_name" >> "$GITHUB_OUTPUT"
+      - id: validate
+        name: Vérifier et extraire uniquement la consultation
+        env:
+          ARCHIVE: ${{ github.event_name == 'workflow_dispatch' && 'consultation-release.zip' || 'consultation.zip' }}
+        run: |
+          python validate_public.py "$ARCHIVE" --extract _site
+          sha256sum _site/manifest-public.json | awk '{print "manifest_sha256=" $1}' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+
   deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'deployer')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -42,3 +96,48 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+
+  confirm:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'deployer'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Confirmer le site et conserver les deux derniers exports confirmés
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.asset_id }}
+          ASSET_NAME: ${{ needs.build.outputs.asset_name }}
+          EXPECTED_SHA256: ${{ inputs.sha256 }}
+          MANIFEST_SHA256: ${{ needs.build.outputs.manifest_sha256 }}
+        shell: bash
+        run: |
+          confirmed=false
+          for attempt in {1..25}; do
+            if curl --fail --silent --show-error --max-time 10 \
+                "https://aww365.github.io/manifest-public.json?aww=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" \
+                > manifest.json &&
+                printf '%s  %s\n' "$MANIFEST_SHA256" manifest.json | sha256sum --check --strict; then
+              confirmed=true
+              break
+            fi
+            sleep 10
+          done
+          test "$confirmed" = true
+          asset="repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID"
+          gh api "$asset" | jq -e --arg name "$ASSET_NAME" --arg digest "sha256:$EXPECTED_SHA256" \
+            '.name == $name and .digest == $digest and .state == "uploaded"' >/dev/null
+          label="aww-deployed-$(date -u +%Y%m%dT%H%M%SZ)-$GITHUB_RUN_ID"
+          gh api --method PATCH "$asset" -f "label=$label" >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$AWW_RELEASE_TAG" |
+            jq -r --arg selected "$ASSET_ID" '
+              [.assets[] | select((.id | tostring) != $selected and .state == "uploaded"
+                and (.name | test("^consultation-[a-f0-9]{64}\\.zip$"))
+                and ((.label // "") | test("^aww-deployed-[0-9]{8}T[0-9]{6}Z-[0-9]+$")))]
+              | sort_by(.label) | reverse | .[1:][] | .id' > obsolete-assets
+          while IFS= read -r obsolete; do
+            [[ "$obsolete" =~ ^[1-9][0-9]{0,18}$ && "$obsolete" != "$ASSET_ID" ]]
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$obsolete"
+          done < obsolete-assets
