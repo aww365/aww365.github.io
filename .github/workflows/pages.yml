@@ -119,7 +119,15 @@ jobs:
             if curl --fail --silent --show-error --max-time 10 \
                 "https://aww365.github.io/manifest-public.json?aww=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" \
                 > manifest.json &&
-                printf '%s  %s\n' "$MANIFEST_SHA256" manifest.json | sha256sum --check --strict; then
+                printf '%s  %s\n' "$MANIFEST_SHA256" manifest.json | sha256sum --check --strict &&
+                curl --fail --silent --show-error --max-time 10 \
+                  "https://aww365.github.io/catalog.json?aww=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" \
+                  > catalog.json &&
+                curl --fail --silent --show-error --max-time 10 \
+                  "https://aww365.github.io/index.html?aww=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" \
+                  > index.html &&
+                jq -er '.files | to_entries[] | select(.key == "catalog.json" or .key == "index.html")
+                  | "\(.value.sha256)  \(.key)"' manifest.json | sha256sum --check --strict; then
               confirmed=true
               break
             fi
