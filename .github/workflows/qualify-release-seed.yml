@@ -1,0 +1,35 @@
+name: AWW — amorcer les essais sur deux exports publics
+on:
+  push:
+    branches: [qualification/aww-release-seed]
+    paths: ['.github/workflows/qualify-release-seed.yml']
+permissions:
+  contents: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - revision: 8513a881d2871fc4d94ec7ac409ecacf82349e7e
+            digest: 5388a2b6633e3c3c246d11b8ca56b346404382b2430140e69191f0ba252c5118
+            name: consultation-4a34635356337959779e4705646d27493c440fc55bdc3e022a4b0a551d307c26.zip
+          - revision: 116b3041d4ce483831c7d8305668364b259731f1
+            digest: 253613f4223421d3128f778b16865fc15606a62a7139c79c1577b6fea7ca6e32
+            name: consultation-51e8dc2adcb9d03ccce4874137484ae91cc8b166b87f874f4f955bb37b74fb1a.zip
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - name: Vérifier le ZIP public existant avant transfert
+        env:
+          EXPECTED: ${{ matrix.digest }}
+          ASSET: ${{ matrix.name }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          printf '%s  consultation.zip\n' "$EXPECTED" | sha256sum --check --strict
+          python3 validate_public.py consultation.zip
+          mv consultation.zip "$ASSET"
+          gh release upload aww-consultation-assets "$ASSET" --repo "$GITHUB_REPOSITORY"
