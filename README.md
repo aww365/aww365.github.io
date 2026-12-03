@@ -1,15 +1,15 @@
 # AWW — consultation
 
 Lecteur de graphiques précalculés, avec zoom, historique complet et gestes tactiles.
-Ce dépôt contient uniquement le lecteur, ses résultats affichables et le nécessaire
-à leur déploiement sur GitHub Pages. Aucun moteur financier ni fichier d'import.
+Ce dépôt versionne le lecteur et les fichiers nécessaires au déploiement sur GitHub Pages.
 
 ## Actualiser
 
-Remplacer **`consultation.zip`** à la racine par le nouvel export de consultation.
-GitHub Actions vérifie le contenu, puis publie la version validée.
-Les calculs et imports de nouvelles données sont effectués sur le poste de travail.
+Le DiskStation dépose les exports validés dans la Release
+[`aww-consultation-assets`](https://github.com/aww365/aww365.github.io/releases/tag/aww-consultation-assets).
+GitHub Actions vérifie l’empreinte et le contenu du ZIP sélectionné, puis publie
+la consultation sur [AWW](https://aww365.github.io/).
 
-Pour le premier déploiement, choisir **GitHub Actions** dans Settings → Pages.
-Les dates disponibles sont affichées dans le lecteur. Les résultats et cours
-visibles sont publics et récupérables ; ils ne constituent pas un stockage privé.
+Les calculs et les imports sont effectués sur le DiskStation. Les résultats
+affichés et les cours visibles sont publics. Les dates disponibles sont affichées
+dans le lecteur.

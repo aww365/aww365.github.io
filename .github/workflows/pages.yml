@@ -1,11 +1,7 @@
 name: AWW — consultation uniquement
-run-name: AWW ${{ github.event_name == 'workflow_dispatch' && inputs.request_id || github.sha }}
+run-name: AWW ${{ inputs.request_id }}
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'consultation.zip'
   workflow_dispatch:
     inputs:
       asset_id:
@@ -30,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'qualifier' && format('consultation-qualification-{0}', github.run_id) || 'consultation-pages' }}
+  group: ${{ inputs.mode == 'qualifier' && format('consultation-qualification-{0}', github.run_id) || 'consultation-pages' }}
   cancel-in-progress: false
 
 env:
@@ -52,7 +48,6 @@ jobs:
           python-version: '3.12'
       - id: asset
         name: Télécharger et contrôler l’asset exact
-        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           ASSET_ID: ${{ inputs.asset_id }}
@@ -74,17 +69,15 @@ jobs:
           printf 'asset_name=%s\n' "$asset_name" >> "$GITHUB_OUTPUT"
       - id: validate
         name: Vérifier et extraire uniquement la consultation
-        env:
-          ARCHIVE: ${{ github.event_name == 'workflow_dispatch' && 'consultation-release.zip' || 'consultation.zip' }}
         run: |
-          python validate_public.py "$ARCHIVE" --extract _site
+          python validate_public.py consultation-release.zip --extract _site
           sha256sum _site/manifest-public.json | awk '{print "manifest_sha256=" $1}' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.mode == 'deployer')
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'deployer'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -98,7 +91,7 @@ jobs:
         id: deployment
 
   confirm:
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'deployer'
+    if: inputs.mode == 'deployer'
     needs: [build, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 10
