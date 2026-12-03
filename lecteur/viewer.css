@@ -1,0 +1,447 @@
+@font-face{font-family:'AWW Lato';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/lato-bold.woff2') format('woff2')}
+:root{font-family:Segoe UI,Arial,sans-serif;color:#183b5c;background:#f2f5f9;font-size:14px}*{box-sizing:border-box}body{margin:0}header{background:#132e4b;color:white;padding:15px 22px}.brand{display:flex;align-items:baseline;gap:16px}.brand strong{font-size:29px;letter-spacing:3px}.brand span{font-size:11px;letter-spacing:2px;color:#b5cfdf}header p{font-size:12px;color:#c7d8e8;margin:5px 0 12px}button,select,input{font:inherit;border:1px solid #c8d7e7;border-radius:5px;min-height:36px;background:#fff;color:#173f65;padding:7px 10px}button{cursor:pointer}button:hover{background:#e5eef7}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #d4a921;outline-offset:2px}button:disabled,select:disabled{opacity:.5}label{display:flex;align-items:center;gap:6px;font-size:12px}input[type=checkbox]{min-height:18px;width:18px;height:18px;accent-color:#198754}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#controls>summary{display:none}.date-range{display:grid;grid-template-columns:auto minmax(112px,1fr) auto minmax(112px,1fr) auto;gap:6px;align-items:center}.date-range input{min-width:0;width:100%;text-align:center}.quick{position:sticky;top:0;z-index:10;padding:6px 18px;background:#eff4f9ed;display:flex;gap:6px;border-bottom:1px solid #d5dfeb}.quick button{min-width:48px}main{max-width:none;margin:12px auto;padding:0 clamp(24px,2vw,60px)}.panel{background:#fff;border:1px solid #d8e2ec;border-radius:8px;overflow:hidden;margin:0 0 12px}.panel h2{font-size:15px;margin:0;padding:12px 16px 6px}.chart{height:260px;position:relative}.panel.price .chart{height:540px}.panel.position .chart{height:145px}.panel.equity-comparison .chart{height:330px}.chart canvas{display:block;width:100%;height:100%;touch-action:pan-y}.navigator{display:flex;align-items:center;gap:10px;padding:0 14px;height:40px;font-size:11px}.navigator input{flex:1;min-width:0;width:100%;padding:0;accent-color:#397dae;background:transparent;border:0}.metrics{padding:5px 16px 9px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;font-weight:600}footer{text-align:center;color:#6b8197;font-size:12px;padding:20px}#status:empty{display:none}#status{padding:10px;background:#fff3d8;border-radius:5px}.loading{opacity:.45;pointer-events:none}
+@media(max-width:760px){header{padding:10px 12px}.brand strong{font-size:24px}header p{font-size:11px;margin-bottom:7px}#controls>summary{display:list-item;cursor:pointer;font-size:13px;font-weight:600}#controls[open] .controls{margin-top:12px}.controls{gap:10px}.control-fields>label,.control-options>label{flex:1 1 43%;flex-wrap:wrap}.control-fields select{width:100%}button,select,input{min-height:44px}input[type=checkbox]{min-height:18px}.date-range{width:100%;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:4px}.date-range input{font-size:12px;padding:4px 0}.date-range input::-webkit-date-and-time-value{text-align:center;min-width:0}.date-range button{font-size:12px;padding:6px}.quick{padding:4px 8px;gap:3px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.quick button{min-width:0;padding:5px 2px;font-size:12px}main{margin:8px auto;padding:0 5px}.panel{margin-bottom:8px}.panel h2{padding:9px 10px 3px;font-size:13px}.panel.price .chart{height:430px}.chart{height:225px}.panel.equity-comparison .chart{height:270px}.panel.position .chart{height:135px}.navigator{height:40px;padding:0 8px}.navigator span{display:none}.metrics{font-size:11px;padding:4px 9px 7px;gap:4px 12px}.brand span{font-size:10px}}
+
+/* Desktop consultation is enlarged; phones retain their compact heights. */
+#charts{--nasdaq-chart-height:972px}
+.panel.price[data-panel="price-ndx"] .chart{height:var(--nasdaq-chart-height)}
+.panel.equity-comparison .chart{height:966px}
+@media(max-width:760px){#charts{--nasdaq-chart-height:430px}.panel.equity-comparison .chart{height:506px}}
+/* Daily/weekly Capital +15%; H4 retains the Nasdaq height. */
+#charts[data-timeframe="daily"] [data-panel="equity"] .chart{height:calc(var(--nasdaq-chart-height)*1.15)}
+#charts[data-timeframe="h4"] [data-panel="equity"] .chart{height:var(--nasdaq-chart-height)}
+.prophet-chart-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:10px 16px;background:#f7f9fc;border-top:1px solid #e2e9f1;border-bottom:1px solid #e2e9f1}
+.prophet-direction-control{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:600}
+.prophet-direction-control select{border:2px solid #5b7da2;background:#fff;border-radius:8px;padding:7px;color:#1f3852}
+.prophet-regimes{display:flex;align-items:center;gap:8px;font-size:11px;flex-wrap:wrap;color:#526579}
+.regime{padding:6px 10px;border:1px solid;border-radius:8px;display:flex;gap:7px;align-items:center}
+.regime.long{color:#276443;border-color:#a8cdb6;background:#eaf5ee}.regime.short{color:#a23e50;border-color:#deb7bf;background:#fbedf0}.regime.flat{color:#34699c;border-color:#b3cde4;background:#edf4fc}
+.regime small{font-size:10px;opacity:.85}
+@media(max-width:1000px){.prophet-groups{grid-template-columns:1fr}.prophet-group .prophet-controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.prophet-group .prophet-controls,.prophet-group.display .prophet-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.prophet-chart-tools{padding:9px}.prophet-regimes{gap:5px}.prophet-regimes>span{flex-basis:auto}.regime{padding:5px 7px}.prophet-direction-control select{min-height:40px}}
+
+.equity-comparison .metrics:empty{display:none}
+
+/* Compact, one-row equity selectors. Checkboxes retain visible text and native
+   keyboard operation; only the selected axes reserve chart space. */
+.equity-comparison .equity-head,.equity-comparison .panel-head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px}
+.equity-comparison .equity-head{padding:10px 14px;border-bottom:1px solid #e2e9f1}
+.equity-comparison .equity-head h2{padding:0;margin:0;border:0}
+.equity-comparison .panel-heading{flex:0 0 auto;min-width:0}
+.equity-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-left:auto;white-space:nowrap}
+.equity-controls label{display:flex;flex-direction:row;align-items:center;gap:5px;min-height:28px;padding:0;margin:0;color:var(--curve-color,#52677c);font-size:12px;font-weight:600;cursor:pointer}
+.equity-controls input[type=checkbox]{width:14px;height:14px;min-height:0;flex:0 0 14px;padding:0;margin:0;accent-color:currentColor}
+.equity-controls label:last-child{border-left:1px solid #dbe2ec;padding-left:12px}
+@media(max-width:600px){
+ .equity-comparison .equity-head,.equity-comparison .panel-head{padding:7px 8px;gap:5px}
+ .equity-comparison h2{font-size:12px}
+ .equity-controls{gap:6px}
+ .equity-controls label{gap:3px;font-size:10px}
+ .equity-controls label:last-child{padding-left:6px}
+ .equity-controls input[type=checkbox]{width:12px;height:12px;flex-basis:12px}
+}
+
+/* The desktop controls share the brand row. On phones, wrappers are transparent
+   to the existing disclosure layout; dates stay inside the same menu. */
+.control-fields,.control-options{display:contents}
+@media(min-width:761px){
+ header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 22px;align-items:center;padding:10px 22px}
+ .brand{grid-column:1;grid-row:1;flex-direction:column;align-items:center;gap:1px}
+ #coverage{grid-column:1/-1;grid-row:2;text-align:center;margin:3px 0 0}
+ #controls{grid-column:2;grid-row:1;min-width:0}
+ .controls{flex-direction:column;gap:7px}
+ .control-fields,.control-options{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px 13px;width:100%}
+ .control-fields>label,.control-options>label{white-space:nowrap}
+ .controls select,.controls button,.controls input[type=date]{min-height:32px;padding:5px 7px;font-size:12px}
+ .date-range{grid-template-columns:auto 124px auto 124px auto}
+ .quick{justify-content:center}
+}
+/* One desktop row: short labels above selects preserve readable controls on
+   laptops; wide monitors have enough room for inline labels as well. Below
+   1280 px the wrapped layout leaves room for « Graphe semi-logarithmique »
+   without clipping dates or overlapping the brand. */
+@media(min-width:1280px){
+ header{column-gap:12px;padding:9px 14px}
+ .brand strong{font-size:24px}.brand span{font-size:9px;letter-spacing:1px}
+ .controls{flex-direction:row;flex-wrap:nowrap;align-items:flex-end;justify-content:center;gap:8px}
+ .control-fields,.control-options{display:contents}
+ .control-fields>label{flex-direction:column;align-items:flex-start;gap:2px}
+ .control-options>label{min-height:30px}
+ .controls label{font-size:11px;gap:4px}
+ .controls select,.controls button,.controls input[type=date]{font-size:11px;min-height:30px;padding:4px 5px}
+ .controls input[type=checkbox]{margin:0;width:15px;height:15px;min-height:15px}
+ #index{width:94px}#unit{width:112px}#scenario{width:150px}#style{width:75px}
+ .date-range{grid-template-columns:auto 104px auto 104px auto;gap:4px}
+}
+@media(min-width:1500px){.control-fields>label{flex-direction:row;align-items:center}}
+
+/* Always reachable with the consultation notice collapsed. */
+.refresh-actions{display:flex;justify-content:center;padding:12px 0 4px}
+
+/* Retain equal date tracks and a right-aligned action; only the mobile white
+   fields shrink 10%. min-width:0 defeats the native Safari date minimum. */
+@media(max-width:760px){
+ .date-range{min-width:0}
+ .date-range input{width:90%;min-width:0;justify-self:center}
+ .control-fields>label,.control-fields select{min-width:0}
+}
+/* Very narrow phones keep the full year and native calendar button visible. */
+@media(max-width:360px){
+ .date-range input{font-size:11px}
+ .date-range input::-webkit-calendar-picker-indicator{width:10px;margin:0;padding:1px}
+}
+
+/* Keep header and quick controls together without a guessed header height.
+   On phones the wrapper has no box: only the existing quick bar stays sticky. */
+.site-controls{display:contents}
+@media(min-width:761px){.site-controls{display:block;position:sticky;top:0;z-index:20}.site-controls .quick{position:static}}
+.ios-install-help{max-width:620px;margin:0 auto 16px;padding:12px 16px;border:1px solid #dbe3ec;border-radius:8px;background:#eef4fb;font-size:13px;line-height:1.5}
+.ios-install-help p{margin:4px 0}
+@media(display-mode:standalone){.ios-install-help{display:none}}
+.brand-smartphone{display:none}
+@media(max-width:760px){.brand-web{display:none}.brand-smartphone{display:inline;letter-spacing:1px}}
+
+#chart-shortcuts{position:fixed;right:20px;bottom:20px;z-index:30;display:flex;flex-direction:column;gap:5px}
+#chart-shortcuts button{border:1px solid #aec7df;border-radius:22px;background:#f4f9fcee;color:#245782;box-shadow:0 2px 9px #132e4b24;padding:8px 14px;font:600 13px/1.4 'Segoe UI',Arial,sans-serif;min-height:40px}
+#chart-shortcuts button:hover{background:#e5f0fa}
+#chart-shortcuts[hidden],#chart-shortcuts button[hidden]{display:none}
+/* Same touch targets as the private application; overlays do not resize charts. */
+@media(max-width:760px){#chart-shortcuts{right:max(8px,env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));gap:4px}#chart-shortcuts button{min-height:44px;min-width:64px;padding:5px 9px;font-family:inherit;font-size:12px;line-height:1.2;background:#f4f9fcde;box-shadow:0 1px 5px #132e4b18}}
+#scenario-control[hidden],#h4-variant-control[hidden]{display:none}
+#h4-variant-control{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#controls #h4-variant{height:14px;min-height:14px;width:14px;min-width:14px;padding:0;margin:0;accent-color:#285d91}
+
+/* Explicit date preset; manual navigation restores the neutral button. */
+[data-years].active{background:#376a9e;color:#fff;border-color:#376a9e}
+/* Identical footprint for YTD / years and H4 month labels. */
+@media(min-width:761px){.quick button[data-years]{width:68px;flex:0 0 68px;padding-inline:4px;white-space:nowrap}}
+
+/* SYS1/SYS2 is a display selection; fixed public presentation needs no toggles. */
+.system-controls{display:inline-flex;gap:3px;align-items:center}.system-controls button{min-height:32px;padding:5px 12px}.system-controls button.active{background:#2c6a96;color:#fff;border-color:#93bedb;box-shadow:inset 0 0 0 1px #93bedb}.system-controls button:disabled{opacity:.45}
+/* Calendar pair stays in the blue header. Phones show exactly two control
+   rows: index/view/system, then Since/End. Precise date editing is desktop-only. */
+.date-field{min-width:0}
+.date-actions{display:flex;align-items:center;gap:7px;min-width:0}
+.controls .year-control{flex:0 0 auto;white-space:nowrap;min-width:0}
+#since-year,#end-year{width:76px}
+#since-year[data-active=true],#end-year[data-active=true]{background:#e3edf8;border-color:#376a9e;color:#173f65}
+@media(max-width:760px){
+ .control-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;width:100%;align-items:end}
+ .control-fields>label{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:11px}
+ .control-fields select{padding:6px 3px;font-size:12px}
+ .system-controls{gap:3px}.system-controls button{min-height:44px;padding:5px 7px;font-size:12px}
+ #scenario-control{display:none}
+ /* Same seven equal slots as the private phone: omit 3 y / 6 m only here. */
+ .quick{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .quick [data-years="3"]{display:none}
+ .range-unit{display:none}
+ .control-options{width:100%;min-width:0}
+ .date-range{display:block}
+ .date-range>label,.date-range>.date-field,#apply{display:none}
+ .date-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .date-actions .year-control{display:flex;align-items:center;gap:6px;margin:0;font-size:12px}
+ #since-year,#end-year{flex:1;min-width:0;width:0;min-height:44px;padding:6px;font-size:13px}
+}
+
+
+/* Public edition has no explanatory blocks below charts. */
+.metrics:empty{display:none}
+.panel.valuation{background:#a0c0e0;border-color:#7298ba;border-radius:6px}
+.panel.valuation .navigator{background:#a0c0e0}
+/* Mouse-only navigation help; no layout footprint or chart event interception. */
+#chart-gesture-help{position:fixed;z-index:1000;max-width:265px;white-space:pre-line;pointer-events:none;padding:10px 12px;border:1px solid #bacfdd;border-radius:9px;background:rgba(239,247,251,.94);color:#304b63;font:12px/1.65 "Segoe UI",Arial,sans-serif;box-shadow:0 3px 14px #15344a1a}
+.h4-line-key{display:flex;flex-wrap:wrap;gap:10px;color:#526579;font-size:10px}
+.h4-line-key span{display:inline-flex;align-items:center;gap:4px}
+.h4-line-key span::before{content:'';width:22px;border-top:2px solid currentColor}
+.h4-line-key .ac::before{border-top-style:dashed}
+.h4-line-key .pt::before{border-top-style:dotted;opacity:.48}
+
+/* Navigation history uses existing rows: quick bar on desktop, brand on phone.
+   Moving one node preserves listeners/state during rotation, without duplicate
+   controls or extra header height. Arrow hit areas fit inside the brand line. */
+#view-history{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+#view-history button{min-width:32px;width:32px;min-height:32px;height:32px;padding:0;font-size:20px;line-height:1}
+.quick #view-history{margin-right:8px}
+@media(max-width:760px){
+ .brand{align-items:center;gap:6px}
+ .brand strong{font-size:24px;letter-spacing:2px}
+ .brand .brand-smartphone{font-size:10px;letter-spacing:.3px}
+ .brand #view-history{margin-left:auto;height:28px}
+ .brand #view-history button{background:#ffffff14;color:#fff;border-color:#ffffff66}
+ .brand #view-history button:hover{background:#ffffff28}
+}
+
+/* View-only return, inside the plot. Capital placement follows its live card bounds. */
+.chart-latest{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:32px;padding:6px;border:1px solid #a6b1bc88;border-radius:5px;background:#ffffffc9;color:#111;box-shadow:0 1px 3px #183b5c12;cursor:pointer;touch-action:manipulation}
+.chart-latest[hidden]{display:none}.chart-latest:hover{background:#fff}.chart-latest:focus-visible{outline:2px solid #397dae;outline-offset:2px}.chart-latest svg{width:20px;height:20px;fill:currentColor;pointer-events:none}
+@media(max-width:760px){.chart-latest{width:40px;height:40px;min-height:40px;padding:10px}}
+
+/* Public consultation always identifies its hosting, without private rules. */
+header{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2285%22%20height%3D%22120%22%3E%3Ctext%20x%3D%2242.5%22%20y%3D%2266%22%20text-anchor%3D%22middle%22%20transform%3D%22rotate%28-45%2042.5%2060%29%22%20fill%3D%22white%22%20fill-opacity%3D%22.11%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2220%22%20font-weight%3D%22600%22%3EGitHub%3C%2Ftext%3E%3C%2Fsvg%3E");background-repeat:repeat}
+
+/* Same mobile 430px and same price/capital size as the full application. */
+#charts .panel.price .chart,#charts [data-panel="equity"] .chart{height:var(--nasdaq-chart-height)!important}
+.price-title-dd{font-size:12px;font-weight:500;color:#b76a08;margin-left:12px;white-space:nowrap}
+
+/* Six optional curves need two compact rows on phones; never clip controls. */
+/* Phone: keep Capital and every toggle on ONE row. Full label stays in DOM/title. */
+@media(max-width:760px){
+ .equity-comparison .equity-head,.equity-comparison .panel-head{flex-wrap:nowrap;padding:6px;gap:4px}
+ .equity-comparison h2{font-size:12px;flex:0 0 auto}
+ .equity-controls{flex-wrap:nowrap;justify-content:flex-end;gap:4px;max-width:none;margin-left:auto}
+ .equity-controls label{gap:2px;min-height:26px;font-size:10px}
+ .equity-controls label:last-child{padding-left:4px}
+ .equity-controls input[type=checkbox]{width:10px;height:10px;flex-basis:10px}
+ .equity-controls label:last-child span{font-size:0}
+ .equity-controls label:last-child span::after{content:"EU";font-size:10px}
+}
+@media(max-width:350px){.equity-controls{gap:2px}.equity-controls label{font-size:9px}.equity-controls label:last-child span::after{font-size:9px}}
+
+
+/* Shared chart export control; external CSS preserves strict public CSP. */
+.chart-share{position:absolute;z-index:3;top:10px;right:12px;left:auto;width:30px;height:30px;min-height:30px;padding:6px;border:1px solid #b9cbdc;border-radius:8px;background:#fffffff0;color:#395d7c;box-shadow:0 1px 4px #183b5c12;cursor:pointer}.chart-share svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;pointer-events:none}.chart-share:hover{background:#fff}.chart-share:focus-visible{outline:2px solid #397dae}.chart-share-note{position:fixed;bottom:70px;left:12px;right:12px;max-width:420px;padding:12px;border:1px solid #c8d7e7;border-radius:8px;background:#fff;color:#244969;z-index:100;font:13px/1.4 Segoe UI,Arial,sans-serif;box-shadow:0 3px 18px #1233}
+
+/* Keep the blue banner 88 px high, including through intermediate desktop
+   widths. The white settings disclosure is in main, above Nasdaq. */
+.site-controls>header{height:88px;min-height:88px;max-height:88px;box-sizing:border-box;padding:10px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;gap:4px 12px;align-items:center}
+header #brand{grid-column:1;grid-row:1;white-space:nowrap}
+header #coverage{grid-column:1/-1;grid-row:2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+header #controls{grid-column:2;grid-row:1;visibility:hidden}
+header[data-toolbar-ready] #controls{visibility:visible}
+header #controls>.controls{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:8px}
+header #controls .control-fields,header #controls .control-options{display:contents}
+header #controls label{white-space:nowrap;flex-wrap:nowrap;flex-direction:row;align-items:center}
+header[data-folded=true]{grid-template-columns:minmax(0,1fr)}
+:is(main,#mobile-navigation)>#controls{display:block;margin:0 0 10px;padding:0 12px;background:#fff;color:#183b5c;border:1px solid #d8e2ec;border-radius:8px}
+:is(main,#mobile-navigation)>#controls>summary{display:list-item;cursor:pointer;font-size:13px;font-weight:600;padding:10px 0;min-height:42px}
+:is(main,#mobile-navigation)>#controls>.controls{margin:0 0 12px;display:flex;flex-direction:column;align-items:stretch;gap:10px}
+:is(main,#mobile-navigation)>#controls .control-fields{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+:is(main,#mobile-navigation)>#controls .control-options{display:block}
+:is(main,#mobile-navigation)>#controls .date-range{display:flex;flex-wrap:wrap;justify-content:center}
+:is(main,#mobile-navigation)>#controls .date-field{width:120px}
+header #controls.controls-measure{display:block!important;position:absolute!important;visibility:hidden!important;width:max-content!important;max-width:none!important;pointer-events:none}
+header .controls-measure>*{flex-shrink:0!important;flex-wrap:nowrap!important}
+@media(max-width:760px){
+ .site-controls>header{padding:8px 12px}
+ :is(main,#mobile-navigation)>#controls .control-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+ :is(main,#mobile-navigation)>#controls .date-range{display:block}
+}
+
+/* Neutral H4 codes, one NDX regime. Private rules remain on the NAS. */
+@media(max-width:600px){
+ .prophet-chart-tools{gap:6px;padding:6px 8px;justify-content:center}
+ .prophet-chart-tools .h4-wide{display:none}.prophet-direction-control{font-size:10px;gap:4px}
+ .prophet-direction-control select{width:82px;min-height:34px;padding:4px}
+ .h4-line-key{gap:5px;font-size:10px;flex-wrap:nowrap}.h4-line-key span::before{width:10px}
+ .prophet-regimes{font-size:10px;gap:4px}.prophet-regimes .regime{padding:4px 5px;border-radius:5px}
+}
+
+/* Match private H4 density, but expose only public codes and colours. */
+.h4-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+.h4-heading h2{padding:0;white-space:nowrap;flex:0 0 auto}
+.h4-heading .prophet-chart-tools{margin-left:auto;padding:0;border:0;background:transparent;gap:12px;flex-wrap:nowrap}
+@media(max-width:1100px){
+ .h4-heading .h4-wide,.h4-heading .h4-direction-caption{display:none}
+ .h4-heading .prophet-chart-tools{gap:6px}.h4-heading .prophet-regimes{flex-wrap:nowrap}
+}
+@media(max-width:600px){
+ .h4-heading{padding:6px;gap:4px}.h4-heading h2{font-size:12px}
+ .h4-heading .prophet-direction-control select{width:88px;min-height:30px;padding:4px 1px;font-size:10px}
+ .h4-heading .prophet-chart-tools{gap:5px}
+}
+/* Tile centred vertically in the fixed banner; the full GitHub word fits. */
+.site-controls>header{background-position:center center}
+header .brand{flex-direction:row;align-items:center;gap:7px}
+header .brand-logo{display:block;flex:0 0 32px;width:32px;height:32px;line-height:0;letter-spacing:0}
+.brand-logo svg{display:block;width:100%;height:100%}
+.quick #coverage{margin:0 0 0 auto;align-self:center;text-align:right;white-space:nowrap;font-size:10px;color:#52677c;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:761px){.site-controls>header{grid-template-rows:1fr}.brand span{letter-spacing:.3px}}
+@media(max-width:760px){header .brand-logo{width:27px;height:27px;flex-basis:27px}.brand strong{font-size:21px;letter-spacing:1px}.brand .brand-smartphone{font-size:9px;letter-spacing:0}}
+
+/* Mobile mirrors the private stack, with no green/blue background in settings. */
+@media(max-width:760px){
+ #mobile-navigation{position:sticky;top:0;z-index:25;background:#f2f5f9;isolation:isolate;padding-bottom:3px}
+ #mobile-navigation .quick{position:static;margin:0;padding:5px 0}
+ #mobile-navigation>#controls{margin:0;background:#fff}
+ #mobile-navigation>#controls[open]{max-height:calc(100svh - 65px);overflow-y:auto}
+}
+
+/* 09/11: exclusive direction choices; full private labels on desktop. */
+.h4-heading .prophet-direction-control{display:none}
+.h4-direction-choices{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.h4-direction-choices label{display:flex;gap:4px;align-items:center;font-size:12px;font-weight:600}
+.h4-direction-choices input{appearance:none;width:14px;height:14px;min-height:14px;margin:0;padding:0;border:1px solid #7893ac;border-radius:2px;background:white}
+.h4-direction-choices input:checked{background:#346c9a;box-shadow:inset 0 0 0 2px white}
+.h4-direction-choices input:focus-visible{outline:2px solid #d4a921;outline-offset:2px}
+@media(max-width:760px){
+ .h4-direction-choices{gap:4px}
+ .h4-direction-choices label{gap:2px;font-size:9px;font-weight:700}
+ .h4-direction-choices input{width:11px;height:11px;min-height:11px}
+ .h4-heading[data-regime-choice="true"]{align-items:flex-start}
+ .h4-heading[data-regime-choice="true"] h2{padding-top:3px}
+ .h4-heading[data-regime-choice="true"] .prophet-chart-tools{min-width:0;flex-wrap:wrap;justify-content:flex-end;row-gap:5px}
+}
+
+@media(max-width:760px){
+ #mobile-navigation>#controls>.controls{gap:5px;margin-bottom:7px}
+ #mobile-navigation>#controls .control-fields{gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ #mobile-navigation>#controls button,#mobile-navigation>#controls select,#mobile-navigation>#controls input{height:24px;min-height:24px;padding:2px 4px;font-size:10px;font-weight:700}
+ #mobile-navigation>#controls label{font-size:10px;gap:3px}
+}
+
+/* Same index/timeframe buttons and folding contract as the private viewer. */
+.control-select{display:none!important}
+.control-fields .segmented{display:flex;gap:4px;justify-content:center;min-width:0}
+.control-fields button{white-space:nowrap}
+.control-fields button.active{background:#376a9e;color:#fff;border-color:#376a9e}
+@media(min-width:761px){
+ .quick{justify-content:center;position:relative!important;min-height:44px}
+ .quick #view-history{position:absolute;left:10px;top:50%;transform:translateY(-50%)}
+ .quick #coverage{position:absolute;right:12px;top:50%;transform:translateY(-50%);max-width:max(0px,calc((100% - 650px)/2 - 20px));margin:0;pointer-events:none}
+}
+@media(max-width:760px){
+ #mobile-navigation>#controls .control-fields{display:flex;flex-wrap:wrap;gap:5px}
+ #mobile-navigation>#controls .index-controls{width:100%;flex:1 0 100%}
+ #mobile-navigation>#controls .timeframe-controls{width:auto;flex:3 1 0}
+ #mobile-navigation>#controls .system-controls{width:auto;flex:1 1 0;gap:3px}
+ #mobile-navigation>#controls .control-fields button{flex:1;min-width:0}
+ #mobile-navigation>#controls button,#mobile-navigation>#controls select,#mobile-navigation>#controls input{height:36px;min-height:36px;font-size:10px;font-weight:700;padding:2px 3px}
+}
+
+@media(max-width:760px){
+ #mobile-navigation>#controls .date-range{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:5px;align-items:center}
+ #mobile-navigation>#controls .date-range>label,#mobile-navigation>#controls .date-field{display:block;width:auto;min-width:0}
+ #mobile-navigation>#controls .date-actions{display:flex;flex-wrap:wrap;grid-column:1/-1;justify-content:center;gap:5px}
+ #mobile-navigation>#controls #apply{display:block;flex:0 0 auto}
+ #mobile-navigation>#controls .date-actions .year-control{flex:1;min-width:0}
+}
+
+@media(max-width:760px){
+ #mobile-navigation>#controls .date-range{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto}
+ #mobile-navigation>#controls .date-actions{display:contents}
+ #mobile-navigation>#controls #apply{grid-row:1;grid-column:5}
+ #mobile-navigation>#controls #year-control{grid-row:2;grid-column:1/3}
+ #mobile-navigation>#controls #end-year-control{grid-row:2;grid-column:3/6}
+}
+
+/* 10/11: same compact centred date/year controls as the private phone view. */
+@media(max-width:760px){
+ #mobile-navigation>#controls .date-range{grid-template-columns:max-content max-content max-content max-content max-content;justify-content:center;gap:6px}
+ #mobile-navigation>#controls .date-range input[type=date]{width:calc(10ch + 40px);max-width:none;min-width:0;height:36px;min-height:36px}
+ #mobile-navigation>#controls .date-actions .year-control{flex:none;justify-self:center;justify-content:center;gap:5px;width:auto}
+ #mobile-navigation>#controls .year-control select{flex:none;width:calc(5ch + 28px);max-width:none;height:36px;min-height:36px}
+}
+
+/* Same phone year-only controls as the private application. */
+@media(max-width:600px){
+ #mobile-navigation>#controls .date-range{display:flex;justify-content:center;gap:10px;flex-wrap:nowrap}
+ #mobile-navigation>#controls .date-range>label,#mobile-navigation>#controls .date-field,#mobile-navigation>#controls #apply{display:none}
+ #mobile-navigation>#controls .date-actions{display:contents}
+ #mobile-navigation>#controls .date-actions .year-control{display:flex;flex:none;width:auto;gap:4px}
+}
+
+#system-1:disabled,#system-2:disabled{opacity:.35;cursor:default;filter:grayscale(1)}
+
+
+/* Header artwork and refresh control: shared mobile heights, no footer disclosure. */
+#public-header{position:relative}
+#refresh-image{grid-row:1;grid-column:3;padding:0!important;border:0!important;background:transparent!important;display:flex;align-items:center;justify-self:end;border-radius:3px;line-height:0;flex-shrink:0}
+#refresh-image img{display:block;height:48px;width:auto;object-fit:contain}
+.refresh-actions:empty{display:none}
+#refresh-image[aria-busy="true"] img{opacity:.55;transform:translateY(1px)}
+#refresh-image:focus-visible{outline:2px solid white;outline-offset:4px}
+#header-history{display:none}
+#public-header[data-folded="true"]{grid-template-columns:minmax(0,1fr) auto}
+#public-header[data-folded="true"] #refresh-image{grid-column:2}
+.price-title-risk{display:none}
+@media(max-width:760px){
+ #public-header,#public-header[data-folded="true"]{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding:8px 10px;height:88px;min-height:88px;max-height:88px}
+ #brand{grid-column:1;grid-row:1;display:flex;gap:5px;min-width:0;white-space:nowrap}
+ #brand .brand-logo,#brand .brand-logo svg{display:block;width:44px;height:44px;flex:0 0 44px}
+ #brand strong{font-size:20px}
+ #brand .brand-web{display:none}
+ #header-history{display:flex;grid-column:2;grid-row:1;justify-content:center;align-items:center}
+ #header-history #view-history{margin:0;gap:4px}
+ #header-history #view-history button{width:27px;min-width:27px;height:28px;padding:0}
+ #public-header #refresh-image,#public-header[data-folded="true"] #refresh-image{grid-column:3;grid-row:1;justify-self:end}
+ #refresh-image img{height:44px}
+ .refresh-actions{display:flex;flex-direction:column;align-items:center;gap:7px}
+ .refresh-actions #coverage{position:static;display:block!important;width:100%;margin:0;text-align:center;color:#667d95;font-size:10px;white-space:normal}
+ #charts>.panel.price>h2{display:flex;flex-wrap:nowrap;align-items:baseline;gap:0;white-space:nowrap;font-size:12px}
+ .price-title-risk:not(:empty){display:inline;color:#174c78;font-size:11px;font-weight:600}
+ .price-title-risk:not(:empty)::before,.price-title-dd:not(:empty)::before{content:' — ';color:#667d95;font-weight:400}
+ #charts .price-title-dd{margin-left:0;font-size:11px;white-space:nowrap}
+}
+@media(max-width:359px){#brand strong{font-size:17px}#public-header{gap:4px!important;padding-inline:7px!important}#charts>.panel.price>h2{font-size:11px}.price-title-risk:not(:empty),#charts .price-title-dd{font-size:10px}}
+
+
+#brand .brand-logo,#brand .brand-logo svg{width:48px;height:48px;flex:0 0 48px}
+@media(max-width:760px){#brand .brand-logo,#brand .brand-logo svg{width:44px;height:44px;flex-basis:44px}#charts .metrics:empty{display:none}.price-title-risk:not(:empty)::before,.price-title-dd:not(:empty)::before{content:"—";margin:0 4px}}
+
+.view-history,#view-history,#header-history{display:none!important}.chart-history-overlay{position:absolute;left:12px;top:10px;z-index:4;display:flex;gap:5px;pointer-events:none}.chart-history-overlay button{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:32px;min-width:0;padding:0;border:1px solid #859bb077;border-radius:7px;background:#ffffff70;color:#264866;font:22px Arial,sans-serif;box-shadow:none}.chart-history-overlay button:disabled{opacity:.42;cursor:default}.chart-history-overlay button:hover:not(:disabled){background:#ffffffb3}@media(max-width:760px){.chart-history-overlay button{width:40px;height:40px;min-height:40px}}
+
+/* Enlarged proportion-preserving artwork, vertically centered. */
+#brand .brand-logo,#brand .brand-logo svg{width:60px;height:60px;flex-basis:60px}#refresh-image img{height:60px}#public-header{align-items:center}#public-header [data-index]{min-height:36px;padding-block:8px}@media(max-width:760px){#public-header,#public-header[data-folded="true"]{grid-template-columns:1fr auto;align-items:center;padding-block:4px}#brand{align-self:center;align-items:center}#brand .brand-logo,#brand .brand-logo svg{width:55px;height:55px;flex-basis:55px}#public-header #refresh-image,#public-header[data-folded="true"] #refresh-image{grid-column:2;align-self:center}#refresh-image img{height:55px}}
+
+/* 13/11: stable centered identity, smartphone artwork 55px -> 66px (+20%). */
+#brand{align-items:center;align-self:center}
+#brand strong{letter-spacing:0;font-size:22px;line-height:1.15}
+#public-header{align-content:center;align-items:center}
+@media(max-width:760px){
+ #public-header,#public-header[data-folded="true"]{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr;align-content:center;gap:6px}
+ #brand{min-width:0;gap:5px;align-self:center;align-items:center}
+ #brand strong{font-size:clamp(10px,3.05vw,14px);letter-spacing:0}
+ #brand .brand-logo,#brand .brand-logo svg{width:66px;height:66px;flex:0 0 66px}
+ #public-header #refresh-image{align-self:center;min-height:0;height:auto}
+ #refresh-image img{height:66px;width:auto;max-width:none}
+}
+
+/* 15/11: title occupies and centers within the full space between the artwork. */
+@media(max-width:760px){#public-header #brand{width:100%;display:flex;min-width:0}#public-header #brand strong{flex:1 1 0;text-align:center;min-width:0;margin:0;padding-inline:4px}}
+
+/* 14/11: same mobile type size as the private title; stable 88px banner. */
+@media(max-width:760px){#brand strong{font-family:'AWW Lato','Lato','Segoe UI',Arial,sans-serif;font-size:17px;font-weight:700;line-height:1.12;white-space:normal;overflow-wrap:anywhere;min-width:0}}
+@media(min-width:761px){
+ #public-header #controls button,#public-header #controls input,#public-header #controls select{height:36px;min-height:36px;box-sizing:border-box;padding-block:4px;align-self:center}
+ #public-header #controls label{align-items:center}
+}
+
+
+.h4-label-toggle{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font:11px Arial,sans-serif;cursor:pointer}.h4-label-toggle input{margin:0;width:13px;height:13px;min-height:0}
+
+/* Keep the H4 source controls readable without changing the page banner. */
+@media (max-width:760px) {
+ .h4-heading:has(#h4-source-reconstructed) { flex-wrap:wrap; }
+ .h4-heading:has(#h4-source-reconstructed) .prophet-chart-tools { flex-wrap:wrap; min-width:0; }
+}
+
+.nq-archive-note{margin:0 12px 6px;color:#59718a;font-size:11px}.nq-archive-note a{color:#365879}
+
+/* 21/11: Nasdaq H4 stays on one mobile line; explanatory notes remain on desktop. */
+.h4-regime-compact{display:none}
+@media(max-width:760px){
+ .nq-archive-note{display:none}
+ .h4-heading[data-regime-choice="true"]{align-items:center;flex-wrap:nowrap;gap:4px;padding:5px 4px}
+ .h4-heading[data-regime-choice="true"] h2{padding:0;font-size:clamp(11px,3vw,12px)}
+ .h4-heading[data-regime-choice="true"] .prophet-chart-tools{flex-wrap:nowrap;flex:0 0 auto;gap:3px;min-width:0}
+ .h4-heading[data-regime-choice="true"] .h4-regime-full{display:none}
+ .h4-heading[data-regime-choice="true"] .h4-regime-compact{display:inline}
+ .h4-heading[data-regime-choice="true"] .h4-direction-choices{gap:3px}
+ .h4-heading[data-regime-choice="true"] .h4-direction-choices label{font-size:clamp(9px,2.5vw,11px);gap:2px;min-height:26px}
+ .h4-heading[data-regime-choice="true"] .h4-direction-choices input{flex:0 0 10px;width:10px;height:10px;min-height:10px}
+ .h4-heading[data-regime-choice="true"] .h4-label-toggle{gap:2px;font-size:9px;min-height:26px}
+ .h4-heading[data-regime-choice="true"] .h4-label-toggle input{width:11px;height:11px;min-height:11px;padding:0}
+ .h4-heading[data-regime-choice="true"] .h4-line-key{gap:2px;font-size:9px;white-space:nowrap;flex-wrap:nowrap}
+ .h4-heading[data-regime-choice="true"] .h4-line-key span{gap:1px}
+ .h4-heading[data-regime-choice="true"] .h4-line-key span::before{width:5px}
+ .h4-heading[data-regime-choice="true"] .prophet-regimes{gap:2px;font-size:9px;white-space:nowrap;flex-wrap:nowrap}
+ .h4-heading[data-regime-choice="true"] .prophet-regimes .regime{padding:3px 4px}
+}
+@media(max-width:359px){
+ .h4-heading[data-regime-choice="true"] .prophet-chart-tools,.h4-heading[data-regime-choice="true"] .h4-direction-choices{gap:2px}
+}
+
+.context-help{margin:8px 0;color:#31506d;font-size:.82rem}
+.context-help summary{width:fit-content;cursor:pointer;font-weight:650;padding:4px 8px}
+.context-help[open]{background:#edf4fb;border-radius:8px;padding:4px 8px}
+.context-help p{margin:6px 8px;max-width:70ch;line-height:1.45}
